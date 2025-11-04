@@ -1,0 +1,36 @@
+COMMON: &common
+  DEBUG: False
+  SECRET_KEY: insecure
+  ENV: production
+  SCHEDULER_TIMEZONE: Asia/Shanghai
+  LOGGING_PATH: ./logs
+  
+  # 数据库基础配置（适配你的root账号和密码）
+  SQLALCHEMY_DATABASE_URI: 'mysql+pymysql://root:MySql%402025@127.0.0.1:3306/movie'
+  SQLALCHEMY_TRACK_MODIFICATIONS: False
+  SQLALCHEMY_POOL_RECYCLE: 1800
+  SQLALCHEMY_ENGINE_OPTIONS: {'pool_pre_ping': True}
+  SCHEDULER_API_ENABLED: True
+
+
+DEVELOPMENT: &development
+  <<: *common
+  ENV: development
+  DEBUG: True
+  # 开发环境数据库连接（与COMMON一致，确保本地调试可用）
+  SQLALCHEMY_DATABASE_URI: 'mysql+pymysql://root:MySql%402025@127.0.0.1:3306/movie'
+
+
+# 本地调试时如果没有 MySQL，可以使用下面的 SQLite 配置（只需在启动时传入环境名 'LOCAL_SQLITE'）
+LOCAL_SQLITE: &local_sqlite
+  <<: *common
+  ENV: development
+  DEBUG: True
+  SQLALCHEMY_DATABASE_URI: 'sqlite:///./movie_local.db'
+
+
+PRODUCTION: &production
+  <<: *common
+  ENV: production
+  SECRET_KEY: secret_key
+  REDIS_HOST: flask_redis

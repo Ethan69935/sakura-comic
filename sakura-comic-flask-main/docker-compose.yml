@@ -1,0 +1,30 @@
+version: '3.8'
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "MySql@2025"
+      MYSQL_DATABASE: "movie"
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./config/create_table.sql:/docker-entrypoint-initdb.d/create_table.sql:ro
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      - FLASK_ENV=development
+      - SQLALCHEMY_DATABASE_URI=mysql+pymysql://root:MySql%402025@db:3306/movie
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./:/app
+
+volumes:
+  db_data:

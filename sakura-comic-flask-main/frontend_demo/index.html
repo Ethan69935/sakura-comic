@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Sakura Demo Frontend</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+  <h1>Sakura Demo Frontend</h1>
+  <section>
+    <h2>Register</h2>
+    <input id="reg_name" placeholder="name">
+    <input id="reg_pwd" placeholder="password" type="password">
+    <button id="btn_reg">Register</button>
+    <pre id="reg_out"></pre>
+  </section>
+
+  <section>
+    <h2>Login</h2>
+    <input id="login_name" placeholder="name">
+    <input id="login_pwd" placeholder="password" type="password">
+    <button id="btn_login">Login</button>
+    <pre id="login_out"></pre>
+  </section>
+
+  <section>
+    <h2>Video list</h2>
+    <button id="btn_list">Get VOD List</button>
+    <pre id="list_out"></pre>
+  </section>
+
+  <section>
+    <h2>Play HLS (example)</h2>
+    <input id="hls_url" placeholder="http://127.0.0.1:8080/hls/STREAM_KEY.m3u8" style="width:80%">
+    <button id="btn_play">Play</button>
+    <video id="video" controls style="width:80%;height:360px;background:#000"></video>
+  </section>
+
+  <section>
+    <h2>Live stream management</h2>
+    <input id="stream_key" placeholder="stream key">
+    <input id="stream_title" placeholder="title">
+    <button id="btn_create_stream">Create Stream</button>
+    <button id="btn_list_streams">List Streams</button>
+    <pre id="stream_out"></pre>
+    <div>
+      <label>HLS Preview URL:</label>
+      <input id="hls_preview" style="width:80%" placeholder="http://127.0.0.1:8080/hls/STREAM_KEY.m3u8">
+      <button id="btn_preview">Open Preview</button>
+    </div>
+  </section>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:5000';
+
+    document.getElementById('btn_reg').onclick = async () => {
+      const name = document.getElementById('reg_name').value;
+      const pwd = document.getElementById('reg_pwd').value;
+      const res = await fetch(API_BASE + '/auth/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, password: pwd})});
+      const j = await res.json();
+      document.getElementById('reg_out').textContent = JSON.stringify(j, null, 2);
+    }
+
+    document.getElementById('btn_login').onclick = async () => {
+      const name = document.getElementById('login_name').value;
+      const pwd = document.getElementById('login_pwd').value;
+      const res = await fetch(API_BASE + '/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, password: pwd})});
+      const j = await res.json();
+      document.getElementById('login_out').textContent = JSON.stringify(j, null, 2);
+      if (j && j.data && j.token) {
+        localStorage.setItem('sakura_token', j.token);
+      }
+    }
+
+    document.getElementById('btn_list').onclick = async () => {
+      const res = await fetch(API_BASE + '/vod_list?page=1');
+      const j = await res.json();
+      document.getElementById('list_out').textContent = JSON.stringify(j, null, 2);
+    }
+
+    document.getElementById('btn_play').onclick = () => {
+      const url = document.getElementById('hls_url').value;
+      const video = document.getElementById('video');
+      if (Hls.isSupported()) {
+        const hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function() { video.play(); });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url; video.addEventListener('loadedmetadata', ()=>video.play());
+      }
+    }
+
+    document.getElementById('btn_create_stream').onclick = async () => {
+      const stream_key = document.getElementById('stream_key').value || ('s' + Date.now());
+      const title = document.getElementById('stream_title').value || '';
+      const token = localStorage.getItem('sakura_token');
+      const headers = {'Content-Type':'application/json'};
+      if (token) headers['Authorization'] = token;
+      const res = await fetch(API_BASE + '/stream/create', {method:'POST', headers, body: JSON.stringify({stream_key, title})});
+      const j = await res.json();
+      document.getElementById('stream_out').textContent = JSON.stringify(j, null, 2);
+      document.getElementById('hls_preview').value = 'http://127.0.0.1:8080/hls/' + stream_key + '.m3u8';
+    }
+
+    document.getElementById('btn_list_streams').onclick = async () => {
+      const res = await fetch(API_BASE + '/stream/list');
+      const j = await res.json();
+      document.getElementById('stream_out').textContent = JSON.stringify(j, null, 2);
+    }
+
+    document.getElementById('btn_preview').onclick = () => {
+      const url = document.getElementById('hls_preview').value;
+      window.open(url, '_blank');
+    }
+  </script>
+</body>
+</html>
